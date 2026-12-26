@@ -1,0 +1,52 @@
+name: CI watchdog - macos-lab root
+on:
+  schedule:
+    - cron: '*/8 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: watchdog-macoslab-root
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TARGET_WF: macos-lab.yml
+      TARGET_REF: v1.0.0
+      MAX_RUNS: '40'
+    steps:
+      - name: Watch macos-lab and retry after capacity cancellation
+        run: |
+          set -euo pipefail
+          echo "== watchdog ${TARGET_WF}@${TARGET_REF} =="
+          gh --version | head -1
+          json="$(gh run list --workflow "$TARGET_WF" --branch "$TARGET_REF" --limit 100 \
+            --json databaseId,status,conclusion,runNumber,createdAt)"
+          echo "$json" | jq -r '.[] | "\(.databaseId) #\(.runNumber) \(.status) \(.conclusion // "-") \(.createdAt)"' | head -20 || true
+          active="$(echo "$json" | jq '[.[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="requested" or .status=="pending")] | length')"
+          echo "active_runs=$active"
+          if [ "$active" -gt 0 ]; then echo "ACTIVE_RUN_EXISTS -> skip"; exit 0; fi
+          total="$(echo "$json" | jq 'length')"
+          latest_status="$(echo "$json" | jq -r '.[0].status // "none"')"
+          latest_conclusion="$(echo "$json" | jq -r '.[0].conclusion // "none"')"
+          echo "latest status=$latest_status conclusion=$latest_conclusion total=$total"
+          if [ "$latest_status" = "completed" ] && [ "$latest_conclusion" = "success" ]; then
+            echo "LATEST_SUCCESS -> no retry"; exit 0
+          fi
+          if [ "$total" -ge "$MAX_RUNS" ]; then
+            echo "CAP_REACHED ($total >= $MAX_RUNS) -> stop auto retry"; exit 0
+          fi
+          echo "RE-DISPATCH ${TARGET_WF}@${TARGET_REF}"
+          gh workflow run "$TARGET_WF" --ref "$TARGET_REF" \
+            -f core_ref=6a8a3639b16b2bae452034e3701b03d8d9a4b111 \
+            -f page_size=16k \
+            -f ram=12gb \
+            -f root_storage=true
+          echo "DISPATCHED_OK"
