@@ -142,6 +142,19 @@ jobs:
           path: uefi-sheng
           submodules: false
 
+      - name: dualboot: locate ShengUfs root in unixnu partition
+        working-directory: device
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('drivers/ShengUfs/RootLayout.h')
+          s = p.read_text()
+          old = 'static const char wanted[] = "userdata";'
+          assert s.count(old) == 1, 'unexpected RootLayout.h'
+          p.write_text(s.replace(old, 'static const char wanted[] = "unixnu";'))
+          print('patched ShengUfs root lookup to unixnu')
+          PY
+
       - name: select Xcode
         run: |
           XCODE_DEV=""
