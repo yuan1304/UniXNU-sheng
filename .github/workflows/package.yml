@@ -142,7 +142,7 @@ jobs:
           path: uefi-sheng
           submodules: false
 
-      - name: dualboot: locate ShengUfs root in unixnu partition
+      - name: "dualboot: locate ShengUfs root in unixnu partition"
         working-directory: device
         run: |
           python3 - <<'PY'
