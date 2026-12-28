@@ -3,8 +3,8 @@
 # or uefi-sheng. UniXNU-sm8550-common is pinned in feeds.toml and unixnu.lock.
 
 [companion.unixnu]
-repository = "UniXNU/UniXNU"
-commit = "45d3308c932cc32ee3b604900ed4e347a4ba59d1"
+repository = "yuan1304/UniXNU"
+commit = "1e30dad294896b26d3967d486baf5c8158a156f9"
 
 [companion.nativemetal]
 repository = "UniXNU/NativeMetal"
