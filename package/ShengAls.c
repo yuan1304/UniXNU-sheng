@@ -340,3 +340,25 @@ void sheng_als_attach(void)
     sheng_qrtr_set_service_hook(als_service_event, NULL);
     native_als_stats[1] = 1;
 }
+
+/* Platform-sleep hooks (PR #408 dependency): disable the ALS stream before the
+ * ADSP sleeps and re-enable it on wake. The orientation service is not built
+ * in this tree, so its hook is a no-op. */
+void sheng_als_sleep_quiesce(int sleeping)
+{
+    if (!gAls.mode || !gAls.svc_up) return;
+    if (sleeping) {
+        uint8_t pb[128];
+        if (gAls.sensor_enabled) {
+            const size_t n = qsh_pb_encode_client_disable(pb, sizeof pb, gAls.als_suid);
+            if (n && send_pb(pb, n) == 0) gAls.sensor_enabled = 0;
+        }
+    } else {
+        if (gAls.has_suid) send_enable();
+    }
+}
+
+void sheng_orient_sleep_quiesce(int sleeping)
+{
+    (void)sleeping;
+}
