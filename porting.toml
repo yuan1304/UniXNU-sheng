@@ -1416,6 +1416,11 @@ next_action = ["Run a sustained transfer and an app installation.", "Test the re
 
 [[area.evidence]]
 kind = "source"
+reference = "package/ShengBattery.cpp"
+result = "During an attached tick without a valid pack temperature the USB thermistor can request a lower charge current without changing the ADSP thermal level. Hardware behavior during sensor loss remains unverified."
+
+[[area.evidence]]
+kind = "source"
 reference = "https://github.com/UniXNU/QcomDwc3/commit/61dec8a73bf578217fca406339cb4948a5466fa8"
 result = "Pinned drivers/QcomDwc3 to 61dec8a73bf578217fca406339cb4948a5466fa8: defers xHCI port/hub power management and U3 suspend handling to the hardware power tree in ArmDTPlatform (armdt_platform_pm_tree) while keeping Linux ucsi.c and ps5169.c alignment intact."
 
@@ -1906,6 +1911,11 @@ reference = "package/QcomPmgr.cpp"
 revision = "82b9ecf61bb4509fd69581cc8e160cc4a2e81272"
 command = "sudo sysctl kern.unixnu_sleep_psci=0x4100c344; lid-closed overnight battery soak on sheng 12 GiB (macOS 27.3 26C5035r, local v85 build prior to split/prune on 82b9ecf6)"
 result = "9 consecutive PSCI 0x4100c344 APSS cluster power collapses (apss=9/48978065ms, err=0, gicd_lost=0, atomic=8/8, prog=5 clr=5 active=501 to=0, aoss_mol=1 rc=0, smp2p=0 rc=0). Uninterrupted 13 h 08 m 08 s single residency on battery drained 1602 mAh (72.75% to 55.42%, 0.46 W / 1.31%/h steady-state) and woke cleanly on lid open (INTID 240). RPMh AOSD/CXSD/DDR remain 0."
+
+[[area.evidence]]
+kind = "source"
+reference = "package/ShengChargeThermal.h"
+result = "A hot USB connector retains its existing 1 A ceiling across missing samples. A valid connector reading at or below 55 C with a valid pack sample, or disconnect, releases the latch. A missing pack sample can tighten the current request without relaxing an existing lower limit."
 
 [[area.evidence]]
 kind = "source"
@@ -2504,6 +2514,11 @@ findings = ["prepare-macos-install.py resolves UniXNU through board.toml and use
 completion = ["Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result."]
 limits = ["Source references in this record describe implemented behavior. Host and device status require their respective evidence entries."]
 next_action = ["Add captured host or device evidence when repeating a checkpoint on a known image."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/tests/charge_thermal_host.c"
+result = "The host policy fixture covers repeated missing connector samples, the missing-value sentinel, the 55 C release boundary, a missing pack sample, a stricter pack limit and disconnect."
 
 [[area.evidence]]
 kind = "source"
