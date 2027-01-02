@@ -8,6 +8,8 @@ name: package
 # aks-data-identity=1) and default account unixnu/password when secrets are unset.
 
 on:
+  push:
+    branches: [ci408g]
   workflow_dispatch:
     inputs:
       os:
@@ -76,12 +78,12 @@ jobs:
       - name: resolve refs and build paths
         id: refs
         env:
-          INPUT_UNIXNU_REF: ${{ inputs.unixnu_ref }}
+          INPUT_UNIXNU_REF: ${{ inputs.unixnu_ref || 'sheng-ui408' }}
           INPUT_NATIVEMETAL_REF: ${{ inputs.nativemetal_ref }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
-          OS_INPUT: ${{ inputs.os }}
-          PAGE_INPUT: ${{ inputs.page_size }}
+          OS_INPUT: ${{ inputs.os || 'macos' }}
+          PAGE_INPUT: ${{ inputs.page_size || '16k' }}
         run: |
           eval "$(python3 - device/configs/companion-pins.toml <<'PY'
           import re, shlex, sys
@@ -294,12 +296,12 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os || 'macos' }}-${{ steps.refs.outputs.effective_page }}
 
       - name: prepare preserved Data seed
         if: steps.refs.outputs.uses_seed == 'true'
         env:
-          INIT_DATA: ${{ inputs.init_data }}
+          INIT_DATA: ${{ inputs.init_data || 'false' }}
           WORK_DIR: ${{ steps.refs.outputs.work_dir }}
         run: |
           python3 - <<'PY'
@@ -331,10 +333,10 @@ jobs:
           UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
           UNIXNU_DATA_GIB: ${{ inputs.data_size_gib }}
           GITHUB_TOKEN: ${{ github.token }}
-          INIT_DATA: ${{ inputs.init_data }}
-          OS_PROFILE: ${{ inputs.os }}
+          INIT_DATA: ${{ inputs.init_data || 'false' }}
+          OS_PROFILE: ${{ inputs.os || 'macos' }}
           PAGE_SIZE: ${{ steps.refs.outputs.effective_page }}
-          RAM_TARGET: ${{ inputs.ram }}
+          RAM_TARGET: ${{ inputs.ram || '12gb' }}
           USES_SEED: ${{ steps.refs.outputs.uses_seed }}
         run: |
           if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
@@ -360,7 +362,7 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os || 'macos' }}-${{ steps.refs.outputs.effective_page }}
 
       - name: installation seed backup
         if: always() && steps.refs.outputs.uses_seed == 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
@@ -375,7 +377,7 @@ jobs:
       - name: images
         uses: actions/upload-artifact@v4
         with:
-          name: images-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}${{ inputs.ram == 'all' && '' || format('-{0}', inputs.ram) }}
+          name: images-${{ inputs.os || 'macos' }}-${{ steps.refs.outputs.effective_page }}${{ (inputs.ram || '12gb') == 'all' && '' || format('-{0}', inputs.ram || '12gb') }}
           retention-days: 1
           if-no-files-found: error
           path: |
