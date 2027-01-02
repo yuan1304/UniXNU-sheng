@@ -393,9 +393,15 @@ void sleepThread(void *, wait_result_t) {
 }  // namespace
 
 extern "C" void sheng_sleep_probe(void) {
-    if (qcom_pmgr_boot_init) qcom_pmgr_boot_init();
-    if (sheng_power_policy_probe) sheng_power_policy_probe();
-    if (sheng_led_probe) sheng_led_probe();
+    unsigned gProbe = 1, gPmgr = 1, gPolicy = 1, gLed = 1;
+    (void)PE_parse_boot_argn("sleepprobe", &gProbe, sizeof gProbe);
+    (void)PE_parse_boot_argn("pmgr", &gPmgr, sizeof gPmgr);
+    (void)PE_parse_boot_argn("powerpolicy", &gPolicy, sizeof gPolicy);
+    (void)PE_parse_boot_argn("led", &gLed, sizeof gLed);
+    if (!gProbe) return;
+    if (gPmgr && qcom_pmgr_boot_init) qcom_pmgr_boot_init();
+    if (gPolicy && sheng_power_policy_probe) sheng_power_policy_probe();
+    if (gLed && sheng_led_probe) sheng_led_probe();
     unsigned enabled = 0;
     if (!PE_parse_boot_argn("platform-sleep", &enabled, sizeof enabled) || enabled != 1 || sheng_sleep_stats[0]) return;
     sheng_sleep_stats[0] = 1;
